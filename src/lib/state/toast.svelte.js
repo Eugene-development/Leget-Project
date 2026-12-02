@@ -1,14 +1,27 @@
+import { browser } from '$app/environment';
+import { toast } from '@yusufceng1z/ding-svelte';
+
 export class ToastState {
-	toasts = $state([]);
-
 	add(message, type = 'success', duration = 4000) {
-		const id = Math.random().toString(36).substring(2, 9);
-		const toast = { id, message, type };
-		this.toasts.push(toast);
+		if (!browser) return;
 
-		setTimeout(() => {
-			this.remove(id);
-		}, duration);
+		if (
+			type === 'error' &&
+			toast
+				.getState()
+				.toasts.some(
+					(item) =>
+						item.type === 'error' &&
+						item.title === message &&
+						(item.phase === 'enter' || item.phase === 'open')
+				)
+		)
+			return;
+
+		toast.show(type, message, {
+			duration,
+			secondary: { label: 'Закрыть', onClick() {} }
+		});
 	}
 
 	success(message, duration) {
@@ -16,12 +29,11 @@ export class ToastState {
 	}
 
 	error(message, duration) {
-		if (this.toasts.some((toast) => toast.type === 'error' && toast.message === message)) return;
 		this.add(message, 'error', duration);
 	}
 
 	remove(id) {
-		this.toasts = this.toasts.filter((t) => t.id !== id);
+		if (browser) toast.dismiss(id);
 	}
 }
 
